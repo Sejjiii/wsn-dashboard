@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WSN Sensor Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container { width: 100%; max-width: 720px; }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #1D9E75;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .title { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .subtitle { font-size: 13px; color: #888; margin-top: 2px; }
+
+    .badge {
+      font-size: 12px; padding: 5px 12px;
+      border-radius: 20px;
+      background: #E1F5EE; color: #0F6E56;
+      border: 1px solid #5DCAA5;
+      font-weight: 500;
+    }
+    .badge.offline { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+    .badge.loading { background: #f5f4f0; color: #888; border-color: #ddd; }
+
+    /* ── Node Info Bar ── */
+    .node-bar {
+      background: #fff;
+      border: 1px solid #e8e8e5;
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 1.5rem;
+    }
+    .node-item {
+      font-size: 12px; color: #888;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .node-item span { color: #1a1a1a; font-weight: 500; }
+    .node-item i { font-size: 14px; }
+
+    /* ── Cards Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e8e8e5;
+      border-radius: 16px;
+      padding: 1.1rem 1.2rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .card-accent {
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px; height: 100%;
+      border-radius: 4px 0 0 4px;
+    }
+    .card-icon { font-size: 22px; margin-bottom: 10px; }
+    .card-label {
+      font-size: 11px; color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 28px; font-weight: 600;
+      color: #1a1a1a; line-height: 1;
+    }
+    .card-unit { font-size: 12px; color: #bbb; margin-top: 5px; }
+    .card-bar {
+      margin-top: 14px; height: 3px;
+      background: #f0efeb; border-radius: 2px;
+      overflow: hidden;
+    }
+    .card-bar-fill {
+      height: 100%; border-radius: 2px;
+      transition: width 0.7s cubic-bezier(.4,0,.2,1);
+      width: 0%;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .last-update {
+      font-size: 12px; color: #bbb;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .refresh-btn {
+      font-size: 12px; padding: 6px 14px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #e0dfd9;
+      color: #666;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: background 0.15s;
+    }
+    .refresh-btn:hover { background: #f5f4f0; }
+
+    /* ── No data state ── */
+    .no-data {
+      text-align: center;
+      padding: 2rem;
+      color: #aaa;
+      font-size: 14px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="dot" id="dot"></div>
+      <div>
+        <div class="title">WSN Sensor Dashboard</div>
+        <div class="subtitle">Wireless Sensor Network — Live Monitor</div>
+      </div>
+    </div>
+    <div class="badge loading" id="badge">Connecting...</div>
+  </div>
+
+  <!-- Node Info -->
+  <div class="node-bar">
+    <div class="node-item"><i class="ti ti-router"></i> Gateway: <span>192.168.4.1</span></div>
+    <div class="node-item"><i class="ti ti-cpu"></i> Sensor Node: <span>192.168.4.2</span></div>
+    <div class="node-item"><i class="ti ti-wifi"></i> Network: <span>WSN_Gateway</span></div>
+    <div class="node-item"><i class="ti ti-database"></i> Cloud: <span>Firebase RTDB</span></div>
+  </div>
+
+  <!-- Sensor Cards -->
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-accent" style="background:#378ADD;"></div>
+      <i class="ti ti-temperature card-icon" style="color:#378ADD;"></i>
+      <div class="card-label">Temperature</div>
+      <div class="card-value" id="temp">--</div>
+      <div class="card-unit">degrees celsius</div>
+      <div class="card-bar"><div class="card-bar-fill" id="temp-bar" style="background:#378ADD;"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-accent" style="background:#1D9E75;"></div>
+      <i class="ti ti-droplet card-icon" style="color:#1D9E75;"></i>
+      <div class="card-label">Humidity</div>
+      <div class="card-value" id="hum">--</div>
+      <div class="card-unit">percent relative</div>
+      <div class="card-bar"><div class="card-bar-fill" id="hum-bar" style="background:#1D9E75;"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-accent" style="background:#BA7517;"></div>
+      <i class="ti ti-ruler-measure card-icon" style="color:#BA7517;"></i>
+      <div class="card-label">Distance</div>
+      <div class="card-value" id="dist">--</div>
+      <div class="card-unit">centimeters</div>
+      <div class="card-bar"><div class="card-bar-fill" id="dist-bar" style="background:#BA7517;"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-accent" style="background:#7F77DD;"></div>
+      <i class="ti ti-sun card-icon" style="color:#7F77DD;"></i>
+      <div class="card-label">Light (LDR)</div>
+      <div class="card-value" id="ldr">--</div>
+      <div class="card-unit">brightness level</div>
+      <div class="card-bar"><div class="card-bar-fill" id="ldr-bar" style="background:#7F77DD;"></div></div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="last-update">
+      <i class="ti ti-clock"></i>
+      <span id="last-update">Fetching data...</span>
+    </div>
+    <button class="refresh-btn" onclick="fetchData()">
+      <i class="ti ti-refresh"></i> Refresh
+    </button>
+  </div>
+
+</div>
+
+<script>
+  const FB_URL = "https://wirelesssensornetworkcode-default-rtdb.firebaseio.com/Sensors.json?auth=jxntd92Ith04aZvwVtIgrrVxXoDdZWgHZJXB6hEL";
+
+  function setCard(valId, barId, value, max) {
+    const el  = document.getElementById(valId);
+    const bar = document.getElementById(barId);
+    if (value === null || value === undefined || value === "Out of range") {
+      el.textContent = value === "Out of range" ? "Out of range" : "--";
+      el.style.fontSize = value === "Out of range" ? "14px" : "28px";
+      bar.style.width = "0%";
+      return;
+    }
+    const num = parseFloat(value);
+    el.textContent = Number.isInteger(num) ? num : num.toFixed(1);
+    el.style.fontSize = "28px";
+    bar.style.width = Math.min(100, Math.max(0, (num / max) * 100)).toFixed(1) + "%";
+  }
+
+  function fetchData() {
+    const badge = document.getElementById("badge");
+    const dot   = document.getElementById("dot");
+
+    fetch(FB_URL)
+      .then(r => r.json())
+      .then(data => {
+        if (!data) {
+          badge.textContent = "No data yet";
+          badge.className = "badge offline";
+          dot.style.background = "#E24B4A";
+          document.getElementById("last-update").textContent = "Waiting for ESP32 to send data...";
+          return;
+        }
+
+        setCard("temp", "temp-bar", data.Temperature, 60);
+        setCard("hum",  "hum-bar",  data.Humidity,    100);
+        setCard("dist", "dist-bar", data.Distance,    400);
+
+        const ldrRaw = typeof data.LDR === "string" ? parseInt(data.LDR) : data.LDR;
+        setCard("ldr", "ldr-bar", ldrRaw, 100);
+
+        badge.textContent = "Live";
+        badge.className = "badge";
+        dot.style.background = "#1D9E75";
+        dot.style.animation = "pulse 2s infinite";
+
+        const now = new Date();
+        document.getElementById("last-update").textContent =
+          "Last updated: " + now.toLocaleTimeString();
+      })
+      .catch(() => {
+        badge.textContent = "Offline";
+        badge.className = "badge offline";
+        dot.style.background = "#E24B4A";
+        dot.style.animation = "none";
+        document.getElementById("last-update").textContent = "Cannot reach Firebase — check internet";
+      });
+  }
+
+  fetchData();
+  setInterval(fetchData, 5000);
+</script>
+</body>
+</html>
